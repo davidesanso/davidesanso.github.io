@@ -1,0 +1,51 @@
+---
+layout: archive
+title: ""
+permalink: /cv/
+author_profile: true
+redirect_from:
+  - /resume
+---
+
+<style>
+  #cv-view iframe { display: block; width: 100%; height: 90vh; min-height: 600px; border: 1px solid #ddd; }
+  #cv-view canvas { display: block; width: 100%; height: auto; margin-bottom: 1em; border: 1px solid #ddd; }
+  .cv-link { font-size: 0.85em; text-align: right; margin: 0 0 0.5em; }
+</style>
+
+<p class="cv-link"><a href="/files/CV.pdf" target="_blank">Open PDF in a new tab</a></p>
+<div id="cv-view"></div>
+
+<script type="module">
+  const url = "/files/CV.pdf";
+  const view = document.getElementById("cv-view");
+  const showFrame = () => {
+    const frame = document.createElement("iframe");
+    frame.src = url + "#navpanes=0&view=FitH";
+    frame.title = "Curriculum Vitae of Davide Sansone";
+    view.replaceChildren(frame);
+  };
+  /* Phones and tablets do not display embedded PDFs reliably: draw the pages instead. */
+  const drawPages = async () => {
+    const cdn = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/";
+    const pdfjs = await import(cdn + "pdf.min.mjs");
+    const worker = new Blob(["import '" + cdn + "pdf.worker.min.mjs';"], { type: "text/javascript" });
+    pdfjs.GlobalWorkerOptions.workerSrc = URL.createObjectURL(worker);
+    const pdf = await pdfjs.getDocument({ url: url }).promise;
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const viewport = page.getViewport({ scale: 2 });
+      const canvas = document.createElement("canvas");
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      view.appendChild(canvas);
+      await page.render({ canvasContext: canvas.getContext("2d"), viewport: viewport }).promise;
+    }
+  };
+  const touch = window.matchMedia("(pointer: coarse)").matches;
+  if (navigator.pdfViewerEnabled && !touch && window.innerWidth >= 768) {
+    showFrame();
+  } else {
+    drawPages().catch(showFrame);
+  }
+</script>
